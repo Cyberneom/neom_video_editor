@@ -12,7 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  sint: ^2.3.0
+  sint: ^2.4.0
 
   neom_core:
     git:
