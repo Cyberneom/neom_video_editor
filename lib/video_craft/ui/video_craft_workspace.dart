@@ -40,6 +40,7 @@ class VideoCraftWorkspace extends StatefulWidget {
     this.exportLabel = 'Export MP4',
     this.saveRenderedLabel = 'Save rendered MP4',
     this.exportReadyMessage,
+    this.preserveExistingRecipe = false,
   });
 
   /// Local workspace preferences are separate from projects and undo history.
@@ -52,6 +53,11 @@ class VideoCraftWorkspace extends StatefulWidget {
   final MediaRecoveryStore? recoveryStore;
   final String exportLabel, saveRenderedLabel;
   final String? exportReadyMessage;
+
+  /// When true, opening [source] keeps an existing compatible recipe on
+  /// [controller] (preserving trim, title, and opacity keys when switching from
+  /// [SimpleVideoEditorView] to the studio workspace).
+  final bool preserveExistingRecipe;
   final VideoCraftController? controller;
   final VideoCraftSource? source;
   final VideoCraftPreviewBackend? previewBackend;
@@ -137,7 +143,10 @@ class _VideoCraftWorkspaceState extends State<VideoCraftWorkspace>
     if (previous.previewBackend == null) {
       _preview.dispose();
     } else {
-      _preview.pause().catchError((Object _) {});
+      final preview = _preview;
+      scheduleMicrotask(() {
+        preview.pause().catchError((Object _) {});
+      });
     }
   }
 
@@ -435,16 +444,27 @@ class _VideoCraftWorkspaceState extends State<VideoCraftWorkspace>
     try {
       await _preview.open(source);
       if (!mounted || generation != _generation) return;
-      try {
-        _controller.attachMedia(
-          name: source.name,
-          duration: _preview.duration,
-          frameRate: source.frameRate,
-        );
-      } catch (_) {
-        _source = null;
-        _controller.clearMedia();
-        rethrow;
+      final existing = _controller.recipe;
+      final canPreserve = widget.preserveExistingRecipe &&
+          existing != null &&
+          existing.sourceName == source.name &&
+          (_preview.duration - existing.duration).inMilliseconds.abs() <= 500;
+      if (canPreserve) {
+        _lastTitle = existing.title;
+        _title.text = existing.title;
+        await _preview.seek(_controller.position);
+      } else {
+        try {
+          _controller.attachMedia(
+            name: source.name,
+            duration: _preview.duration,
+            frameRate: source.frameRate,
+          );
+        } catch (_) {
+          _source = null;
+          _controller.clearMedia();
+          rethrow;
+        }
       }
       _source = source;
       _preparedProject = null;

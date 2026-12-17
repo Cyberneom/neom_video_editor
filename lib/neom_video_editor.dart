@@ -12,6 +12,8 @@ export 'video_craft/data/video_craft_trim_exporter.dart';
 export 'video_craft/domain/video_craft_project.dart';
 export 'video_craft/domain/video_craft_recipe.dart';
 export 'video_craft/domain/video_craft_source.dart';
+export 'video_craft/ui/simple_video_editor_view.dart';
 export 'video_craft/ui/video_craft_controller.dart';
 export 'video_craft/ui/video_craft_workspace.dart';
 export 'video_craft/ui/video_editor_sections_page.dart';
+export 'video_editor/data/video_watermark_service.dart';
